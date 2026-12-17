@@ -50,6 +50,13 @@ class Appointment {
 
   /// مفتاح صوت خاص بهذا الحجز (يتجاوز أصوات الأنواع). null = حسب الإعدادات.
   final String? soundKey;
+
+  /// «حدث»: وقت محجوز بدون زبون (استراحة، اجتماع...) — نسخة المركز.
+  final bool isBlock;
+
+  /// متى أُرسلت رسالة التأكيد / التذكير للزبون (null = لم تُرسل).
+  final DateTime? confirmSentAt;
+  final DateTime? reminderSentAt;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -79,6 +86,9 @@ class Appointment {
     this.recurrenceId,
     this.reminderOverride,
     this.soundKey,
+    this.isBlock = false,
+    this.confirmSentAt,
+    this.reminderSentAt,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -134,6 +144,9 @@ class Appointment {
     ReminderConfig? reminderOverride,
     bool clearReminderOverride = false,
     String? soundKey,
+    bool? isBlock,
+    DateTime? confirmSentAt,
+    DateTime? reminderSentAt,
     bool clearSoundKey = false,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -164,6 +177,9 @@ class Appointment {
       recurrenceId: clearRecurrence ? null : (recurrenceId ?? this.recurrenceId),
       reminderOverride: clearReminderOverride ? null : (reminderOverride ?? this.reminderOverride),
       soundKey: clearSoundKey ? null : (soundKey ?? this.soundKey),
+      isBlock: isBlock ?? this.isBlock,
+      confirmSentAt: confirmSentAt ?? this.confirmSentAt,
+      reminderSentAt: reminderSentAt ?? this.reminderSentAt,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -195,6 +211,9 @@ class Appointment {
     'recurrence_id': recurrenceId,
     'reminder_json': reminderOverride?.encode(),
     'sound_key': soundKey,
+    'is_block': isBlock ? 1 : 0,
+    'confirm_sent_ms': confirmSentAt?.millisecondsSinceEpoch,
+    'reminder_sent_ms': reminderSentAt?.millisecondsSinceEpoch,
     'created_ms': createdAt.millisecondsSinceEpoch,
     'updated_ms': updatedAt.millisecondsSinceEpoch,
   };
@@ -227,6 +246,9 @@ class Appointment {
       recurrenceId: m['recurrence_id'] as int?,
       reminderOverride: ReminderConfig.tryDecode(m['reminder_json'] as String?),
       soundKey: m['sound_key'] as String?,
+      isBlock: (m['is_block'] as int?) == 1,
+      confirmSentAt: m['confirm_sent_ms'] == null ? null : DateTime.fromMillisecondsSinceEpoch(m['confirm_sent_ms'] as int),
+      reminderSentAt: m['reminder_sent_ms'] == null ? null : DateTime.fromMillisecondsSinceEpoch(m['reminder_sent_ms'] as int),
       createdAt: DateTime.fromMillisecondsSinceEpoch((m['created_ms'] as int?) ?? 0),
       updatedAt: DateTime.fromMillisecondsSinceEpoch((m['updated_ms'] as int?) ?? 0),
     );

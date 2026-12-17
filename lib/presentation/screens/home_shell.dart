@@ -2,7 +2,14 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/edition.dart';
 import '../../core/l10n/tr.dart';
+import '../center/booking_flow.dart';
+import '../center/center_calendar_screen.dart';
+import '../providers.dart';
+import 'staff_screen.dart' show ServicesScreen;
 import '../../core/theme/app_theme.dart';
 import '../widgets/common.dart';
 import 'appointment_form_screen.dart';
@@ -12,26 +19,50 @@ import 'home_screen.dart';
 import 'more_screen.dart';
 
 /// الهيكل الرئيسي: خمسة أقسام في الشريط السفلي، وزر إضافة الحجز بارز وزجاجي في المنتصف.
-class HomeShell extends StatefulWidget {
+class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
   @override
-  State<HomeShell> createState() => _HomeShellState();
+  ConsumerState<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends ConsumerState<HomeShell> {
   int _index = 0;
-  final _pages = const [HomeScreen(), CalendarScreen(), CustomersScreen(), MoreScreen()];
 
-  void _add() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AppointmentFormScreen()));
+  /// نسخة المركز (مثل Setmore): التقويم هو الواجهة الرئيسية، ثم الخدمات، الزبائن، والمزيد.
+  final _pages = Edition.isCenter
+      ? const [CenterCalendarScreen(), ServicesScreen(embedded: true), CustomersScreen(), MoreScreen()]
+      : const [HomeScreen(), CalendarScreen(), CustomersScreen(), MoreScreen()];
+
+  void _add() {
+    if (!Edition.isCenter) {
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AppointmentFormScreen()));
+      return;
+    }
+    // أقرب نصف ساعة قادمة
+    final n = DateTime.now();
+    final start = DateTime(n.year, n.month, n.day, n.hour, n.minute < 30 ? 30 : 60);
+    startCenterBooking(
+      context,
+      ref,
+      BookingDraft(start: start, end: start.add(const Duration(hours: 1)), staffId: ref.read(staffFilterProvider)),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final items = [
-      (Icons.home_rounded, context.t('nav_home')),
-      (Icons.calendar_month_rounded, context.t('nav_calendar')),
-      (Icons.people_alt_rounded, context.t('nav_customers')),
-      (Icons.more_horiz_rounded, context.t('nav_more')),
-    ];
+    final items = Edition.isCenter
+        ? [
+            (Icons.calendar_month_rounded, context.t('nav_calendar')),
+            (Icons.spa_rounded, context.t('services')),
+            (Icons.people_alt_rounded, context.t('nav_customers')),
+            (Icons.more_horiz_rounded, context.t('nav_more')),
+          ]
+        : [
+            (Icons.home_rounded, context.t('nav_home')),
+            (Icons.calendar_month_rounded, context.t('nav_calendar')),
+            (Icons.people_alt_rounded, context.t('nav_customers')),
+            (Icons.more_horiz_rounded, context.t('nav_more')),
+          ];
     return Scaffold(
       extendBody: true,
       body: AppBackground(

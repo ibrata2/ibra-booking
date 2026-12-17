@@ -31,6 +31,17 @@ class AppSettings {
   /// نسخة المركز: تنبيهات هذا الجهاز لموظف محدد (0 = كل الموظفين).
   final int notifyStaffId;
 
+  // نسخة المركز: معلومات المركز ورسائل الزبائن وعرض التقويم
+  final String centerName;
+  final String centerAddress;
+  final String centerMapUrl;
+  final int arriveEarlyMin;
+  final String msgChannel;
+  final String confirmTemplate;
+  final String reminderTemplate;
+  final String calView;
+  final bool askConfirmAfterBooking;
+
   const AppSettings({
     this.language = 'ar',
     this.themeMode = 'system',
@@ -56,6 +67,15 @@ class AppSettings {
     this.lastBackupMs = 0,
     this.onboarded = false,
     this.notifyStaffId = 0,
+    this.centerName = '',
+    this.centerAddress = '',
+    this.centerMapUrl = '',
+    this.arriveEarlyMin = 15,
+    this.msgChannel = 'whatsapp',
+    this.confirmTemplate = '',
+    this.reminderTemplate = '',
+    this.calView = '3day',
+    this.askConfirmAfterBooking = true,
   });
 
   bool get isArabic => language == 'ar';
@@ -88,6 +108,15 @@ class AppSettings {
     int? lastBackupMs,
     bool? onboarded,
     int? notifyStaffId,
+    String? centerName,
+    String? centerAddress,
+    String? centerMapUrl,
+    int? arriveEarlyMin,
+    String? msgChannel,
+    String? confirmTemplate,
+    String? reminderTemplate,
+    String? calView,
+    bool? askConfirmAfterBooking,
   }) => AppSettings(
     language: language ?? this.language,
     themeMode: themeMode ?? this.themeMode,
@@ -113,6 +142,15 @@ class AppSettings {
     lastBackupMs: lastBackupMs ?? this.lastBackupMs,
     onboarded: onboarded ?? this.onboarded,
     notifyStaffId: notifyStaffId ?? this.notifyStaffId,
+    centerName: centerName ?? this.centerName,
+    centerAddress: centerAddress ?? this.centerAddress,
+    centerMapUrl: centerMapUrl ?? this.centerMapUrl,
+    arriveEarlyMin: arriveEarlyMin ?? this.arriveEarlyMin,
+    msgChannel: msgChannel ?? this.msgChannel,
+    confirmTemplate: confirmTemplate ?? this.confirmTemplate,
+    reminderTemplate: reminderTemplate ?? this.reminderTemplate,
+    calView: calView ?? this.calView,
+    askConfirmAfterBooking: askConfirmAfterBooking ?? this.askConfirmAfterBooking,
   );
 
   Map<String, Object?> toJson() => {
@@ -140,6 +178,15 @@ class AppSettings {
     'lastBackupMs': lastBackupMs,
     'onboarded': onboarded,
     'notifyStaffId': notifyStaffId,
+    'centerName': centerName,
+    'centerAddress': centerAddress,
+    'centerMapUrl': centerMapUrl,
+    'arriveEarlyMin': arriveEarlyMin,
+    'msgChannel': msgChannel,
+    'confirmTemplate': confirmTemplate,
+    'reminderTemplate': reminderTemplate,
+    'calView': calView,
+    'askConfirmAfterBooking': askConfirmAfterBooking,
   };
 
   factory AppSettings.fromJson(Map<String, Object?> j) {
@@ -180,6 +227,15 @@ class AppSettings {
       lastBackupMs: i('lastBackupMs', d.lastBackupMs),
       onboarded: v('onboarded', d.onboarded),
       notifyStaffId: i('notifyStaffId', 0),
+      centerName: v('centerName', d.centerName),
+      centerAddress: v('centerAddress', d.centerAddress),
+      centerMapUrl: v('centerMapUrl', d.centerMapUrl),
+      arriveEarlyMin: i('arriveEarlyMin', d.arriveEarlyMin),
+      msgChannel: v('msgChannel', d.msgChannel),
+      confirmTemplate: v('confirmTemplate', d.confirmTemplate),
+      reminderTemplate: v('reminderTemplate', d.reminderTemplate),
+      calView: v('calView', d.calView),
+      askConfirmAfterBooking: v('askConfirmAfterBooking', d.askConfirmAfterBooking),
     );
   }
 

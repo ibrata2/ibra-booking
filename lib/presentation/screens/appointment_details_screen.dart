@@ -17,6 +17,8 @@ import '../widgets/common.dart';
 import '../widgets/sound_picker.dart';
 import 'appointment_form_screen.dart';
 import '../../core/edition.dart';
+import '../../services/customer_message.dart';
+import '../center/booking_flow.dart';
 
 final _paymentsProvider = FutureProvider.family<List<Payment>, int>((ref, id) async {
   ref.watch(dataVersionProvider);
@@ -74,7 +76,12 @@ class AppointmentDetailsScreen extends ConsumerWidget {
           IconButton(
             tooltip: context.t('edit'),
             icon: const Icon(Icons.edit_rounded),
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AppointmentFormScreen(appointment: appt))),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => Edition.isCenter ? CenterAppointmentScreen(appointment: appt) : AppointmentFormScreen(appointment: appt),
+              ),
+            ),
           ),
           PopupMenuButton<String>(
             onSelected: (v) async {
@@ -210,6 +217,51 @@ class AppointmentDetailsScreen extends ConsumerWidget {
               ],
             ),
           ),
+          if (Edition.isCenter && !appt.isBlock && appt.phone.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Glass(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(context.t('customer_messages'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FilledButton.tonalIcon(
+                          onPressed: () => sendCustomerMessage(context, ref, appt, CustomerMessageKind.confirm),
+                          icon: Icon(appt.confirmSentAt == null ? Icons.mark_chat_read_outlined : Icons.done_all_rounded),
+                          label: Text(context.t('send_confirm')),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: () => sendCustomerMessage(context, ref, appt, CustomerMessageKind.reminder),
+                          icon: Icon(appt.reminderSentAt == null ? Icons.notifications_none_rounded : Icons.notifications_active_rounded),
+                          label: Text(context.t('send_reminder')),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (appt.confirmSentAt != null || appt.reminderSentAt != null) ...[
+                    const SizedBox(height: 8),
+                    if (appt.confirmSentAt != null)
+                      Text(
+                        '✓ ${context.t('confirm_sent_at')}: ${TimeFmt.dateTime(appt.confirmSentAt!, ar: ar)}',
+                        style: TextStyle(color: Theme.of(context).hintColor, fontSize: 12),
+                      ),
+                    if (appt.reminderSentAt != null)
+                      Text(
+                        '🔔 ${context.t('reminder_sent_at')}: ${TimeFmt.dateTime(appt.reminderSentAt!, ar: ar)}',
+                        style: TextStyle(color: Theme.of(context).hintColor, fontSize: 12),
+                      ),
+                  ],
+                ],
+              ),
+            ),
+          ],
           if (appt.phone.isNotEmpty || appt.phone2.isNotEmpty) ...[
             SectionTitle(context.t('contact')),
             Glass(

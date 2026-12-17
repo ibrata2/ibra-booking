@@ -8,6 +8,8 @@ import '../../domain/entities/entities.dart';
 import '../providers.dart';
 import '../widgets/common.dart';
 import 'categories_screen.dart' show kPalette;
+import '../../services/file_helper.dart';
+import '../center/booking_flow.dart' show ServiceAvatar;
 
 /// ترتيب الأيام كما في العراق: السبت أولاً.
 const _weekOrder = [6, 7, 1, 2, 3, 4, 5];
@@ -346,7 +348,10 @@ class _StaffEditScreenState extends ConsumerState<StaffEditScreen> {
 
 /// إدارة الخدمات: الاسم، المدة، السعر، اللون، ومن يقدمها.
 class ServicesScreen extends ConsumerWidget {
-  const ServicesScreen({super.key});
+  const ServicesScreen({super.key, this.embedded = false});
+
+  /// داخل الشريط السفلي للمركز: بلا زر رجوع وبمسافة فوق الشريط.
+  final bool embedded;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -354,16 +359,21 @@ class ServicesScreen extends ConsumerWidget {
     final staff = ref.watch(staffProvider).value ?? const <Staff>[];
     final sym = ref.watch(settingsProvider).currencySymbol;
     return Scaffold(
-      appBar: AppBar(title: Text(context.t('services'))),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _edit(context, ref, null, services.length),
-        icon: const Icon(Icons.add_rounded),
-        label: Text(context.t('add_service')),
+      backgroundColor: embedded ? Colors.transparent : null,
+      appBar: AppBar(title: Text(context.t('services')), automaticallyImplyLeading: !embedded, backgroundColor: embedded ? Colors.transparent : null),
+      floatingActionButton: Padding(
+        padding: EdgeInsets.only(bottom: embedded ? 96 : 0),
+        child: FloatingActionButton.extended(
+          heroTag: 'add_service_fab',
+          onPressed: () => _edit(context, ref, null, services.length),
+          icon: const Icon(Icons.add_rounded),
+          label: Text(context.t('add_service')),
+        ),
       ),
       body: services.isEmpty
           ? EmptyState(icon: Icons.design_services_rounded, text: context.t('no_services_hint'))
           : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
+              padding: EdgeInsets.fromLTRB(16, 4, 16, embedded ? 200 : 100),
               children: [
                 for (final x in services)
                   Glass(
@@ -373,12 +383,7 @@ class ServicesScreen extends ConsumerWidget {
                     onTap: () => _edit(context, ref, x, x.sort),
                     child: Row(
                       children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(color: Color(x.color), borderRadius: BorderRadius.circular(14)),
-                          child: const Icon(Icons.spa_rounded, color: Colors.white),
-                        ),
+                        ServiceAvatar(service: x, size: 48),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
@@ -416,6 +421,7 @@ class ServicesScreen extends ConsumerWidget {
     var duration = sv?.durationMin ?? 30;
     var color = sv?.color ?? kPalette[(sort + 3) % kPalette.length];
     var staffIds = {...?sv?.staffIds};
+    var image = sv?.imagePath ?? '';
     final staff = (ref.read(staffProvider).value ?? const <Staff>[]).where((x) => x.active).toList();
     final sym = ref.read(settingsProvider).currencySymbol;
     final r = await showModalBottomSheet<String>(
@@ -430,6 +436,23 @@ class ServicesScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(ctx.t(sv == null ? 'add_service' : 'edit_service'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    ServiceAvatar(service: ServiceItem(name: '', durationMin: duration, color: color, imagePath: image), size: 64),
+                    const SizedBox(width: 12),
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        final picked = await FileHelper.pickAttachments(imagesOnly: true);
+                        if (picked.isNotEmpty) set(() => image = picked.first.$1);
+                      },
+                      icon: const Icon(Icons.image_rounded),
+                      label: Text(ctx.t(image.isEmpty ? 'add_image' : 'change_image')),
+                    ),
+                    if (image.isNotEmpty)
+                      IconButton(onPressed: () => set(() => image = ''), icon: const Icon(Icons.close_rounded)),
+                  ],
+                ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: name,
@@ -525,8 +548,8 @@ class ServicesScreen extends ConsumerWidget {
     } else if (r == 'save' && name.text.trim().isNotEmpty) {
       final p = double.tryParse(price.text.replaceAll(',', '').trim()) ?? 0;
       final item = sv == null
-          ? ServiceItem(name: name.text.trim(), durationMin: duration, price: p, color: color, staffIds: staffIds, sort: sort)
-          : sv.copyWith(name: name.text.trim(), durationMin: duration, price: p, color: color, staffIds: staffIds);
+          ? ServiceItem(name: name.text.trim(), durationMin: duration, price: p, color: color, staffIds: staffIds, sort: sort, imagePath: image)
+          : sv.copyWith(name: name.text.trim(), durationMin: duration, price: p, color: color, staffIds: staffIds, imagePath: image);
       await repo.save(item);
     } else {
       return;

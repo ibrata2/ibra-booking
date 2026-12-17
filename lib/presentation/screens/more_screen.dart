@@ -16,6 +16,8 @@ import 'staff_screen.dart';
 import '../../core/edition.dart';
 import '../../cloud/cloud_providers.dart';
 import '../../cloud/screens/cloud_hub_screen.dart';
+import '../center/center_info_screen.dart';
+import 'home_screen.dart';
 
 class MoreScreen extends ConsumerWidget {
   const MoreScreen({super.key});
@@ -58,6 +60,25 @@ class MoreScreen extends ConsumerWidget {
         children: [
           Text(context.t('nav_more'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
           const SizedBox(height: 12),
+          if (Edition.isCenter) ...[
+            tile(
+              Icons.dashboard_rounded,
+              const Color(0xFF7C4DFF),
+              context.t('today_summary'),
+              context.t('today_summary_sub'),
+              Scaffold(
+                appBar: AppBar(title: Text(context.t('today_summary'))),
+                body: const AppBackground(child: HomeScreen()),
+              ),
+            ),
+            tile(
+              Icons.storefront_rounded,
+              const Color(0xFF25D366),
+              context.t('center_info'),
+              context.t('center_info_sub'),
+              const CenterInfoScreen(),
+            ),
+          ],
           if (s.showFinance)
             tile(
               Icons.account_balance_wallet_rounded,

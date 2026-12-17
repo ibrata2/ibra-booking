@@ -6,6 +6,7 @@ import 'package:ibra_booking/core/files/zip.dart';
 import 'package:ibra_booking/core/security/sha256.dart';
 import 'package:ibra_booking/core/time/time_format.dart';
 import 'package:ibra_booking/domain/entities/entities.dart';
+import 'package:ibra_booking/domain/logic/message_template.dart';
 import 'package:ibra_booking/domain/logic/scheduling.dart';
 
 Appointment appt(int id, DateTime s, DateTime e, {BookingStatus status = BookingStatus.confirmed, ReminderConfig? cfg}) => Appointment(
@@ -253,6 +254,45 @@ void main() {
       const cfg = ReminderConfig(approachStartMin: 15, approachEnd: false, end: false, nextBooking: false);
       final p = ReminderPlanner.plan(appointments: [a], defaults: cfg, now: DateTime(2026, 5, 1), horizon: DateTime(2026, 6, 1), perStaff: true);
       expect(p.map((x) => TimeFmt.time(x.fireAt)).toList(), ['11:45 صباحاً', '12:00 ظهراً']);
+    });
+  });
+
+  group('رسائل الزبون', () {
+    final a = Appointment(
+      id: 1,
+      customerName: 'لينا',
+      phone: '07700000000',
+      start: DateTime(2026, 12, 17, 18),
+      end: DateTime(2026, 12, 17, 19),
+      createdAt: DateTime(2026),
+      updatedAt: DateTime(2026),
+    );
+    const sv = ServiceItem(name: 'توريد شفه', durationMin: 60);
+    test('رسالة التأكيد', () {
+      const s = AppSettings(centerName: 'روسم للتجميل', centerAddress: 'الكرادة داخل', centerMapUrl: 'https://maps.app/x');
+      final t = MessageTemplate.render(template: MessageTemplate.template(CustomerMessageKind.confirm, s), appt: a, settings: s, service: sv);
+      expect(t.contains('مرحباً لينا'), true);
+      expect(t.contains('تم تأكيد حجزك في روسم للتجميل'), true);
+      expect(t.contains('يوم الخميس 17 كانون الأول 2026'), true);
+      expect(t.contains('الساعة 06:00 مساءً'), true);
+      expect(t.contains('قبل الموعد بـ 15 دقيقة'), true);
+      expect(t.contains('📍 العنوان: الكرادة داخل'), true);
+      expect(t.contains('https://maps.app/x'), true);
+    });
+    test('حذف الأسطر الفارغة', () {
+      const s = AppSettings();
+      final t = MessageTemplate.render(template: MessageTemplate.template(CustomerMessageKind.confirm, s), appt: a, settings: s);
+      expect(t.contains('{'), false);
+      expect(t.contains('العنوان'), false);
+      expect(t.contains('الخدمة'), false);
+      expect(t.contains('تم تأكيد حجزك ✅'), true);
+    });
+    test('التذكير: اليوم / غداً', () {
+      const s = AppSettings(centerName: 'المركز');
+      final t = MessageTemplate.render(
+          template: MessageTemplate.template(CustomerMessageKind.reminder, s), appt: a, settings: s, now: DateTime(2026, 12, 16, 9));
+      expect(t.contains('لديكم حجز غداً في المركز'), true);
+      expect(MessageTemplate.when(a.start, DateTime(2026, 12, 17, 8), true), 'اليوم');
     });
   });
 }

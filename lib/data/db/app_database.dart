@@ -11,7 +11,7 @@ class AppDatabase {
   final Database db;
 
   static const fileName = 'ibra_booking.db';
-  static const version = 2;
+  static const version = 3;
 
   static Future<String> path() async => p.join(await getDatabasesPath(), fileName);
 
@@ -27,6 +27,7 @@ class AppDatabase {
         _createV1(b);
         await b.commit(noResult: true);
         await _v2(db);
+        await _v3(db);
         await _seed(db);
       },
       onUpgrade: (db, from, to) async {
@@ -40,7 +41,20 @@ class AppDatabase {
   }
 
   /// ترقيات المخطط: رقم الإصدار -> دالة الترقية.
-  static final Map<int, Future<void> Function(Database)> _migrations = {2: _v2};
+  static final Map<int, Future<void> Function(Database)> _migrations = {2: _v2, 3: _v3};
+
+  /// الإصدار 3: واجهة Setmore — الأحداث، رسائل التأكيد/التذكير، وصور الخدمات.
+  static Future<void> _v3(Database db) async {
+    Future<void> add(String table, String col, String def) async {
+      final cols = (await db.rawQuery('PRAGMA table_info($table)')).map((r) => r['name']).toSet();
+      if (!cols.contains(col)) await db.execute('ALTER TABLE $table ADD COLUMN $col $def');
+    }
+
+    await add('appointments', 'is_block', 'INTEGER NOT NULL DEFAULT 0');
+    await add('appointments', 'confirm_sent_ms', 'INTEGER');
+    await add('appointments', 'reminder_sent_ms', 'INTEGER');
+    await add('services', 'image_path', "TEXT NOT NULL DEFAULT ''");
+  }
 
   /// الإصدار 2: الموظفون والخدمات (نسخة المركز). يضيف أعمدة دون المساس بالحجوزات الحالية.
   static Future<void> _v2(Database db) async {

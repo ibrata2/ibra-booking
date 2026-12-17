@@ -65,6 +65,11 @@ class BackupService {
       final f = File(row['file_path'] as String? ?? '');
       if (f.existsSync()) entries.add(ZipEntry('files/attachments/${p.basename(f.path)}', await f.readAsBytes()));
     }
+    // صور الخدمات (نسخة المركز)
+    for (final row in data['services'] ?? const <Map<String, Object?>>[]) {
+      final f = File(row['image_path'] as String? ?? '');
+      if (f.path.isNotEmpty && f.existsSync()) entries.add(ZipEntry('files/attachments/${p.basename(f.path)}', await f.readAsBytes()));
+    }
     final manifest = {
       'app': 'IBRA BOOKING',
       'schema': AppDatabase.version,
@@ -142,6 +147,8 @@ class BackupService {
           if (t == 'custom_sounds') {
             row['file_path'] = p.join(sDir.path, 'custom_${row['id']}.wav');
             row['android_uri'] = '';
+          } else if (t == 'services' && ((row['image_path'] as String?) ?? '').isNotEmpty) {
+            row['image_path'] = p.join(aDir.path, p.basename(row['image_path'] as String));
           } else if (t == 'attachments') {
             row['file_path'] = p.join(aDir.path, p.basename((row['file_path'] as String?) ?? ''));
           }

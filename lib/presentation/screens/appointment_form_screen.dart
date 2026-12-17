@@ -687,7 +687,7 @@ class _AppointmentFormScreenState extends ConsumerState<AppointmentFormScreen> {
             if (!_editing) ...[
               SectionTitle(context.t('repeat')),
               Glass(
-                child: _RecurrenceEditor(rule: _rule, start: _start, onChanged: (r) => setState(() => _rule = r)),
+                child: RecurrenceEditor(rule: _rule, start: _start, onChanged: (r) => setState(() => _rule = r)),
               ),
             ],
             if (!Edition.isCenter) ...[
@@ -967,8 +967,8 @@ class _FileThumb extends StatelessWidget {
   );
 }
 
-class _RecurrenceEditor extends StatelessWidget {
-  const _RecurrenceEditor({required this.rule, required this.start, required this.onChanged});
+class RecurrenceEditor extends StatelessWidget {
+  const RecurrenceEditor({super.key, required this.rule, required this.start, required this.onChanged});
   final RecurrenceRule rule;
   final DateTime start;
   final ValueChanged<RecurrenceRule> onChanged;

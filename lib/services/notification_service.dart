@@ -237,7 +237,8 @@ class NotificationService {
     // ننظر للخلف قليلاً لإكمال إعادة الرنين لتنبيهات لم تُستلم بعد
     final lookback = repeatEvery * (settings.iosRepeatCount + 1);
     final plan = ReminderPlanner.plan(
-      appointments: appts,
+      // «الأحداث» (وقت محجوز بلا زبون) لا تحتاج منبهاً
+      appointments: appts.where((a) => !a.isBlock).toList(),
       defaults: settings.reminders,
       now: now.subtract(lookback),
       perStaff: Edition.isCenter,

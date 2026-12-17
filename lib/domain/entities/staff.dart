@@ -132,6 +132,9 @@ class ServiceItem {
   final bool active;
   final int sort;
 
+  /// صورة الخدمة (اختيارية) داخل مساحة التطبيق.
+  final String imagePath;
+
   const ServiceItem({
     this.id,
     required this.name,
@@ -141,11 +144,13 @@ class ServiceItem {
     this.staffIds = const {},
     this.active = true,
     this.sort = 0,
+    this.imagePath = '',
   });
 
   bool offeredBy(int? staffId) => staffIds.isEmpty || (staffId != null && staffIds.contains(staffId));
 
-  ServiceItem copyWith({String? name, int? durationMin, double? price, int? color, Set<int>? staffIds, bool? active, int? sort}) => ServiceItem(
+  ServiceItem copyWith({String? name, int? durationMin, double? price, int? color, Set<int>? staffIds, bool? active, int? sort, String? imagePath}) =>
+      ServiceItem(
     id: id,
     name: name ?? this.name,
     durationMin: durationMin ?? this.durationMin,
@@ -154,6 +159,7 @@ class ServiceItem {
     staffIds: staffIds ?? this.staffIds,
     active: active ?? this.active,
     sort: sort ?? this.sort,
+    imagePath: imagePath ?? this.imagePath,
   );
 
   Map<String, Object?> toMap() => {
@@ -165,6 +171,7 @@ class ServiceItem {
     'staff_ids': (staffIds.toList()..sort()).join(','),
     'active': active ? 1 : 0,
     'sort': sort,
+    'image_path': imagePath,
   };
 
   factory ServiceItem.fromMap(Map<String, Object?> m) => ServiceItem(
@@ -176,5 +183,6 @@ class ServiceItem {
     staffIds: ((m['staff_ids'] as String?) ?? '').split(',').where((e) => e.isNotEmpty).map(int.parse).toSet(),
     active: (m['active'] as int?) != 0,
     sort: (m['sort'] as int?) ?? 0,
+    imagePath: (m['image_path'] as String?) ?? '',
   );
 }
