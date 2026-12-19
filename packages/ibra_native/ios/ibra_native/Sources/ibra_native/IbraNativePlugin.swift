@@ -2,6 +2,7 @@ import AVFoundation
 import Flutter
 import UIKit
 import UserNotifications
+import WidgetKit
 
 /// IBRA BOOKING — التكاملات الأصلية على iOS:
 /// تحويل/قص الأصوات إلى WAV متوافق مع إشعارات iOS (أقل من 30 ثانية)، المعاينة، المنطقة الزمنية.
@@ -70,6 +71,24 @@ public class IbraNativePlugin: NSObject, FlutterPlugin {
       result(true)
     case "openBatterySettings":
       result(nil)
+    case "saveWidgetData":
+      // ويدجيت الشاشة الرئيسية: يحفظ الحجوزات القريبة بمجموعة التطبيق ويحدّث الويدجيت
+      let group = args["group"] as? String ?? ""
+      let json = args["json"] as? String ?? ""
+      var ok = false
+      if !group.isEmpty, let d = UserDefaults(suiteName: group) {
+        d.set(json, forKey: "ibra_widget_bookings")
+        ok = true
+      }
+      // نسخة احتياطية بملف داخل مجلد المجموعة
+      if let dir = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) {
+        try? json.data(using: .utf8)?.write(to: dir.appendingPathComponent("ibra_widget_bookings.json"), options: .atomic)
+        ok = true
+      }
+      if #available(iOS 14.0, *) {
+        WidgetCenter.shared.reloadAllTimelines()
+      }
+      result(ok)
     default:
       result(FlutterMethodNotImplemented)
     }

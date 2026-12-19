@@ -4,6 +4,7 @@ import '../core/edition.dart';
 import '../domain/entities/entities.dart';
 import '../domain/logic/scheduling.dart';
 import '../presentation/providers.dart';
+import '../services/home_widget_service.dart';
 import '../services/notification_service.dart';
 
 /// حالات الاستخدام (Use cases): الحفظ، الحذف، تغيير الحالة، النقل، وإعادة جدولة التنبيهات.
@@ -85,6 +86,8 @@ class BookingController {
   }
 
   Future<int> rescheduleNotifications() async {
+    // ويدجيت الآيفون يتحدث مع كل تعديل وعند فتح التطبيق
+    await HomeWidgetSync.push(ref);
     final appts = await ref
         .read(appointmentRepoProvider)
         .between(DateTime.now().subtract(const Duration(days: 1)), DateTime.now().add(const Duration(days: 60)));

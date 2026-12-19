@@ -190,6 +190,13 @@ jobs:
             end
             puts "✓ PrivacyInfo.xcprivacy"'
 
+      - name: ويدجيت الشاشة الرئيسية «الحجوزات القريبة» (نسخة المركز)
+        if: matrix.edition == 'center'
+        run: |
+          V=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
+          B=$(grep '^version:' pubspec.yaml | sed 's/.*+//')
+          ruby tool/add_ios_widget.rb "$V" "$B"
+
       - run: flutter pub get
 
       - name: إعدادات ربط تطبيق الزبائن (نسخة المركز)
@@ -231,6 +238,14 @@ jobs:
           if [ "${{ matrix.edition }}" = "center" ]; then APP=IBRA-Center; fi
           mkdir -p out Payload
           cp -R build/ios/iphoneos/Runner.app Payload/
+          if [ "${{ matrix.edition }}" = "center" ] && [ -d Payload/Runner.app/PlugIns/BookingWidget.appex ]; then
+            # توقيع مؤقت (ad-hoc) يحفظ صلاحية مجموعة التطبيق داخل الملف حتى يقراها برنامج التوقيع على الموبايل
+            codesign -f -s - --deep Payload/Runner.app || true
+            codesign -f -s - --entitlements ios/BookingWidget/BookingWidget.entitlements Payload/Runner.app/PlugIns/BookingWidget.appex || true
+            codesign -f -s - --entitlements ios/Runner/Runner.entitlements Payload/Runner.app || true
+            codesign -d --entitlements - Payload/Runner.app/PlugIns/BookingWidget.appex || true
+            echo "✓ الويدجيت داخل التطبيق"
+          fi
           zip -qry out/$APP-$V-ios-unsigned.ipa Payload
           # مشروع Flutter كامل مع مجلد ios جاهز للفتح في Xcode (Runner.xcworkspace)
           zip -qry out/$APP-$V-ios-xcode-project.zip . -x "build/*" ".dart_tool/*" "out/*" "Payload/*" ".git/*" "android/.gradle/*" "ios/Pods/*" "ios/.symlinks/*" "apps/*" "defines.json"

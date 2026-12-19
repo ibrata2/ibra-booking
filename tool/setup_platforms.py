@@ -487,7 +487,9 @@ def setup_ios():
         if CENTER and "CODE_SIGN_ENTITLEMENTS" not in t:
             # إشعارات رسائل الزبائن (Push)
             with open(os.path.join(ios, "Runner", "Runner.entitlements"), "wb") as f:
-                plistlib.dump({"aps-environment": "development"}, f)
+                # + مجموعة التطبيق: يشاركها التطبيق مع ويدجيت «الحجوزات القريبة»
+                plistlib.dump({"aps-environment": "development",
+                               "com.apple.security.application-groups": ["group.com.ibraprogram.ibraCenter"]}, f)
             t = re.sub(
                 r"(\n(\s*)PRODUCT_BUNDLE_IDENTIFIER = com\.ibraprogram\.%s;)" % IOS_SUFFIX,
                 r"\n\2CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;\1",
@@ -504,6 +506,14 @@ def setup_ios():
     write_privacy_manifest(ios, ["NSPrivacyCollectedDataTypeName", "NSPrivacyCollectedDataTypePhoneNumber",
                                  "NSPrivacyCollectedDataTypeOtherUserContent", "NSPrivacyCollectedDataTypeDeviceID"]
                            if CENTER else [])
+    if CENTER:
+        # ملفات ويدجيت الشاشة الرئيسية — الهدف نفسه ينضاف بـ tool/add_ios_widget.rb
+        src = os.path.join(OVERLAY, "ios", "BookingWidget")
+        dst = os.path.join(ios, "BookingWidget")
+        if os.path.isdir(src):
+            shutil.rmtree(dst, ignore_errors=True)
+            shutil.copytree(src, dst)
+            print("✓ iOS widget files")
     print("✓ iOS")
 
 

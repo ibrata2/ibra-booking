@@ -34,4 +34,8 @@ class IbraNative {
 
   /// أندرويد: يفتح صفحة إعدادات تحسين البطارية.
   static Future<void> openBatterySettings() => _ch.invokeMethod<void>('openBatterySettings');
+
+  /// iOS: يحفظ بيانات ويدجيت الشاشة الرئيسية بمجموعة التطبيق (App Group) ويحدّث الويدجيت.
+  static Future<bool> saveWidgetData(String group, String json) async =>
+      (await _ch.invokeMethod<bool>('saveWidgetData', {'group': group, 'json': json})) ?? false;
 }
